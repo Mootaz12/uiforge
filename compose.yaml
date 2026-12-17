@@ -1,54 +1,64 @@
 services:
   llm:
-    image: docker.io/ollama/ollama
-    ports: ["11434:11434"]
-    environment:
-      OLLAMA_CONTEXT_LENGTH: "16384"
-      MODEL: ${LLM_MODEL:-llama3.2:3b}
-    volumes: ["ollama:/root/.ollama"]
-    entrypoint: ["/bin/sh", "-c"]
+    image: ${VLLM_IMAGE}
     command:
-      - |
-        ollama serve &
-        pid=$$!
-        trap 'kill $$pid' TERM INT
-        until ollama list >/dev/null 2>&1; do sleep 1; done
-        ollama list | grep -q "$$MODEL" || ollama pull "$$MODEL"
-        wait $$pid
+      - --model
+      - ${MODEL_ID}
+      - --host
+      - 0.0.0.0
+      - --port
+      - ${LLM_CONTAINER_PORT}
+      - --max-model-len
+      - ${LLM_CONTEXT_LENGTH}
+    ports:
+      - "${LLM_HOST_BIND}:${LLM_HOST_PORT}:${LLM_CONTAINER_PORT}"
+    environment:
+      HF_HOME: /root/.cache/huggingface
+      VLLM_USE_CPU: "1"
+    volumes:
+      - ${MODEL_CACHE_PATH}:/root/.cache/huggingface
     healthcheck:
-      test: ["CMD-SHELL", 'ollama list | grep -q "$$MODEL"']
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 10m
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${LLM_CONTAINER_PORT}/health', timeout=5)",
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 15m
+    restart: unless-stopped
+
   agent:
     build:
       context: ./agent
       dockerfile: Dockerfile
     environment:
-      LLM_BASE_URL: http://llm:11434/v1
-      LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
-      LLM_MAX_TOKENS: "1200"
-      A2UI_COMPONENTS: Card,Column,Row,Text,Button,List
-      A2UI_MAX_RETRIES: "1"
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://llm:${LLM_CONTAINER_PORT}/v1}
+      LLM_MODEL: ${MODEL_ID}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS}
+      A2UI_COMPONENTS: ${A2UI_COMPONENTS}
+      A2UI_MAX_RETRIES: ${A2UI_MAX_RETRIES}
     depends_on:
       llm:
         condition: service_healthy
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 6
       start_period: 5s
+
   web:
     build:
       context: ./web
       dockerfile: Dockerfile
     environment:
       VITE_AGENT_URL: http://agent:8080
-    ports: ["8080:4173"]
+    ports: ["${WEB_HOST_PORT}:${WEB_CONTAINER_PORT}"]
     depends_on:
       agent:
         condition: service_healthy
-volumes:
-  ollama: {}

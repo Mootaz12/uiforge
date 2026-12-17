@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 820" role="img" aria-labelledby="title description">
+  <title id="title">uiforge AWS infrastructure</title>
+  <desc id="description">Browser to one public t3.micro EC2 host running Web, Agent, and vLLM.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4d6678"/></marker>
+    <style>
+      text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; fill:#193142 }
+      .title { font-size:28px; font-weight:700 }
+      .boundary { font-size:13px; font-weight:700; fill:#3d5b70 }
+      .name { font-size:16px; font-weight:700 }
+      .small { font-size:12px; fill:#647989 }
+      .route { fill:none; stroke:#167c91; stroke-width:2.5; marker-end:url(#arrow) }
+      .admin { fill:none; stroke:#7b8d9b; stroke-width:1.8; stroke-dasharray:6 6; marker-end:url(#arrow) }
+    </style>
+  </defs>
+  <rect width="1440" height="820" rx="20" fill="#f4f7f8"/>
+  <text x="52" y="78" class="title">uiforge AWS infrastructure</text>
+  <rect x="360" y="126" width="1028" height="642" rx="18" fill="#fff" stroke="#96aabd" stroke-width="2"/>
+  <rect x="378" y="112" width="180" height="30" rx="7" fill="#f4f7f8"/>
+  <text x="395" y="132" class="boundary">AWS VPC · 1 AZ</text>
+  <rect x="390" y="162" width="968" height="580" rx="14" fill="#eef4f7" stroke="#c3d1da" stroke-dasharray="6 6"/>
+  <rect x="52" y="292" width="230" height="96" rx="14" fill="#fff" stroke="#b5c5d0" stroke-width="1.5"/>
+  <text x="112" y="335" class="name">Browser</text>
+  <text x="112" y="358" class="small">Public client</text>
+  <rect x="52" y="590" width="230" height="80" rx="14" fill="#fdf8ea" stroke="#dec17c"/>
+  <text x="78" y="624" class="name">Systems Manager</text>
+  <text x="78" y="647" class="small">Host administration</text>
+  <rect x="410" y="300" width="910" height="236" rx="16" fill="#fafdff" stroke="#7898aa" stroke-width="2"/>
+  <rect x="428" y="286" width="220" height="28" rx="7" fill="#eef4f7"/>
+  <text x="442" y="305" class="boundary">Public host subnet</text>
+  <rect x="446" y="345" width="520" height="170" rx="12" fill="#fff" stroke="#77a2bd" stroke-width="1.5"/>
+  <text x="470" y="379" class="name">t3.micro EC2 · Docker Compose</text>
+  <text x="470" y="414" class="small">Web · Vite / :4173</text>
+  <text x="470" y="447" class="small">Agent · Node / :8080</text>
+  <text x="470" y="480" class="small">vLLM · OpenAI API / :8000</text>
+  <rect x="1018" y="345" width="266" height="170" rx="12" fill="#f3effa" stroke="#b2a5c9"/>
+  <text x="1042" y="379" class="name">30 GB root volume</text>
+  <text x="1042" y="414" class="small">Model cache + application</text>
+  <path d="M282 340h164v90h0" class="route"/>
+  <path d="M410 477H320v153H282" class="admin"/>
+</svg>

@@ -1,6 +1,5 @@
 /**
- * Talks to any OpenAI-compatible server: Ollama locally, vLLM on AWS.
- * Only the base URL and model settings vary between providers.
+ * Talks to the OpenAI-compatible vLLM server configured for this deployment.
  */
 
 import { env } from "./env.js";

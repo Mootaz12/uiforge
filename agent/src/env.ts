@@ -2,8 +2,8 @@ import "dotenv/config";
 
 export const env = {
   port: Number(process.env.PORT ?? 8080),
-  llmBaseUrl: process.env.LLM_BASE_URL ?? "http://localhost:11434/v1",
-  llmModel: process.env.LLM_MODEL ?? "llama3.2:3b",
+  llmBaseUrl: process.env.LLM_BASE_URL ?? "http://localhost:8000/v1",
+  llmModel: process.env.LLM_MODEL ?? "Qwen/Qwen2.5-3B-Instruct",
   llmApiKey: process.env.LLM_API_KEY ?? "not-needed",
   llmTemperature: Number(process.env.LLM_TEMPERATURE ?? 0.2),
   llmMaxTokens: Number(process.env.LLM_MAX_TOKENS ?? 2048),
