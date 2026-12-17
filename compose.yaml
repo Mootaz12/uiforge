@@ -1,0 +1,54 @@
+services:
+  llm:
+    image: docker.io/ollama/ollama
+    ports: ["11434:11434"]
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "16384"
+      MODEL: ${LLM_MODEL:-llama3.2:3b}
+    volumes: ["ollama:/root/.ollama"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        pid=$$!
+        trap 'kill $$pid' TERM INT
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        ollama list | grep -q "$$MODEL" || ollama pull "$$MODEL"
+        wait $$pid
+    healthcheck:
+      test: ["CMD-SHELL", 'ollama list | grep -q "$$MODEL"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10m
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    environment:
+      LLM_BASE_URL: http://llm:11434/v1
+      LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
+      LLM_MAX_TOKENS: "1200"
+      A2UI_COMPONENTS: Card,Column,Row,Text,Button,List
+      A2UI_MAX_RETRIES: "1"
+    depends_on:
+      llm:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    environment:
+      VITE_AGENT_URL: http://agent:8080
+    ports: ["8080:4173"]
+    depends_on:
+      agent:
+        condition: service_healthy
+volumes:
+  ollama: {}

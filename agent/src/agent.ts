@@ -83,6 +83,7 @@ export class UiAgent {
         for (;;) {
           raw = "";
           for await (const chunk of streamChat(messages, signal)) raw += chunk;
+          raw = normalizeExpressResponse(raw);
           try {
             const out = processor
               .parseResponse(raw)
@@ -99,7 +100,7 @@ export class UiAgent {
               { role: ChatRole.Assistant, content: raw },
               {
                 role: ChatRole.User,
-                content: `Validation failed: ${why}\nFix the A2UI output so every component, property and id matches the catalog. Reply with one <a2ui> block only.`,
+                content: `Validation failed: ${why}\nReturn one complete <a2ui> block only. Use only this syntax pattern:\n<a2ui>\nsurface("turn_${session.turn}")\nroot = Card(child=Column([Text("Title"), Button(child=Text("Continue"), action=Event("continue"))]))\n</a2ui>\nUse double quotes, close every bracket, and assign root exactly once. Button always needs child=Text(...).`,
               },
             );
           }
@@ -163,4 +164,42 @@ function textSurface(surfaceId: string, text: string): AgentToRendererMessage {
       ],
     },
   } as AgentToRendererMessage;
+}
+
+/**
+ * Normalize the A2UI Express response, preserving the sentinel block.
+ * This is used to ensure that the response can be parsed correctly by the processor.
+ */
+function normalizeExpressResponse(raw: string): string {
+  let text = raw.trim();
+  const open = text.indexOf("<a2ui>");
+  const close = text.lastIndexOf("</a2ui>");
+  if (open >= 0) {
+    text = text.slice(
+      open,
+      close >= open ? close + "</a2ui>".length : undefined,
+    );
+  } else if (text.startsWith("```")) {
+    text = text.replace(/^```(?:a2ui)?\s*/i, "").replace(/\s*```$/, "");
+  }
+
+  if (!/^\s*<a2ui>/i.test(text)) text = `<a2ui>${text}</a2ui>`;
+  const body = text
+    .slice("<a2ui>".length, text.length - "</a2ui>".length)
+    .trim();
+  if (/^root\s*=\s*/m.test(body)) return `<a2ui>${body}</a2ui>`;
+
+  const surface = body.match(
+    /^\s*(surface\([^\n]*\)|deleteSurface\([^\n]*\))/m,
+  );
+  if (surface) {
+    const surfaceLine = surface[1];
+    const remainder = body
+      .slice(body.indexOf(surfaceLine) + surfaceLine.length)
+      .replace(/^\s*root\s*=\s*/m, "")
+      .replace(/^\s*[\r\n]+|[\r\n\s]+$/g, "");
+    if (remainder) return `<a2ui>${surfaceLine}\nroot = ${remainder}</a2ui>`;
+  }
+
+  return `<a2ui>${body}</a2ui>`;
 }
